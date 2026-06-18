@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Game Booster – Infinix Smart 20</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7B2FFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GameBoost">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="GameBoost">
+<meta name="description" content="Optimiseur gaming pour Infinix Smart 20 — boost RAM, CPU, température en temps réel.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Inter:wght@300;400;600&display=swap');
+
+  :root {
+    --bg:       #0A0A0F;
+    --bg2:      #111118;
+    --bg3:      #1A1A26;
+    --cyan:     #00F5FF;
+    --violet:   #7B2FFF;
+    --red:      #FF3366;
+    --green:    #00FF88;
+    --gold:     #FFB800;
+    --text:     #E0E0F0;
+    --muted:    #5A5A7A;
+    --card:     rgba(255,255,255,0.04);
+    --border:   rgba(0,245,255,0.12);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(123,47,255,0.08) 0%, transparent 100%);
+  }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .device-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    letter-spacing: 1px;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+    display: inline-block;
+    margin-right: 6px;
+  }
+
+  /* ── BOOST CORE ── */
+  .boost-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 20px 20px;
+    gap: 16px;
+  }
+
+  .boost-ring-wrap {
+    position: relative;
+    width: 200px;
+    height: 200px;
+  }
+  .boost-ring-wrap canvas {
+    position: absolute;
+    top: 0; left: 0;
+  }
+  .boost-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .boost-pct {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 36px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,245,255,0.5);
+    line-height: 1;
+  }
+  .boost-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .boost-btn {
+    position: relative;
+    width: 140px;
+    height: 48px;
+    border: none;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--violet), #4A00E0);
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 0 20px rgba(123,47,255,0.4);
+  }
+  .boost-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .boost-btn:active { transform: scale(0.96); }
+  .boost-btn.boosting::before { opacity: 1; }
+  .boost-btn.boosting { box-shadow: 0 0 30px rgba(0,245,255,0.6); }
+  .boost-btn span { position: relative; z-index: 1; }
+
+  /* ── STATS GRID ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.3s;
+  }
+  .stat-card:hover { border-color: rgba(0,245,255,0.3); }
+  .stat-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-icon { font-size: 16px; }
+  .stat-name {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .stat-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-value .unit {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 2px;
+  }
+  .stat-bar-track {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .stat-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── GAMES LIST ── */
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 20px 16px 10px;
+  }
+  .games-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .game-row {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+  }
+  .game-row:active { background: rgba(123,47,255,0.1); border-color: rgba(123,47,255,0.4); }
+  .game-emoji { font-size: 28px; line-height: 1; }
+  .game-info { flex: 1; }
+  .game-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .game-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .game-fps-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(0,255,136,0.1);
+    color: var(--green);
+    border: 1px solid rgba(0,255,136,0.2);
+  }
+  .game-fps-badge.med {
+    background: rgba(255,184,0,0.1);
+    color: var(--gold);
+    border-color: rgba(255,184,0,0.2);
+  }
+
+  /* ── TOGGLES ── */
+  .section-title { display: flex; align-items: center; justify-content: space-between; }
+  .toggles-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .toggle-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .toggle-card.on {
+    border-color: rgba(0,245,255,0.35);
+    background: rgba(0,245,255,0.06);
+  }
+  .toggle-top { display: flex; align-items: center; justify-content: space-between; }
+  .toggle-icon { font-size: 20px; }
+  .toggle-switch {
+    width: 34px; height: 18px;
+    border-radius: 9px;
+    background: var(--bg3);
+    border: 1px solid var(--muted);
+    position: relative;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--muted);
+    top: 2px; left: 2px;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .toggle-card.on .toggle-switch {
+    background: rgba(0,245,255,0.2);
+    border-color: var(--cyan);
+  }
+  .toggle-card.on .toggle-switch::after {
+    transform: translateX(16px);
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+  .toggle-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .toggle-desc {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  /* ── TEMP GRAPH ── */
+  .temp-section { padding: 0 16px 24px; }
+  .temp-canvas-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .temp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .temp-now {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 24px;
+    color: var(--cyan);
+  }
+  .temp-label { font-size: 11px; color: var(--muted); }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 10px 0 16px;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .nav-item.active { opacity: 1; }
+  .nav-icon { font-size: 20px; }
+  .nav-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .nav-item.active .nav-label { color: var(--cyan); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    top: 70px; left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(123,47,255,0.15));
+    border: 1px solid rgba(0,245,255,0.3);
+    backdrop-filter: blur(12px);
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .spacer { height: 80px; }
+
+  /* ── INSTALL BANNER ── */
+  #installBanner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, rgba(123,47,255,0.2), rgba(0,245,255,0.1));
+    border-bottom: 1px solid rgba(0,245,255,0.25);
+    padding: 10px 16px;
+    gap: 10px;
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  #installBanner .ib-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+  #installBanner .ib-icon { font-size: 22px; }
+  #installBanner .ib-text { font-size: 12px; color: var(--text); line-height: 1.4; }
+  #installBanner .ib-sub { font-size: 10px; color: var(--muted); }
+  #installBanner .ib-install-btn {
+    background: linear-gradient(135deg, var(--violet), #4A00E0);
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 8px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 0 12px rgba(123,47,255,0.4);
+  }
+  #installBanner .ib-dismiss {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+  @keyframes slideDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <div class="ib-left">
+    <div class="ib-icon">⚡</div>
+    <div class="ib-text">
+      Installer Game Booster
+      <div class="ib-sub">Accès rapide · Fonctionne hors-ligne</div>
+    </div>
+  </div>
+  <button class="ib-install-btn" onclick="installApp()">INSTALLER</button>
+  <button class="ib-dismiss" onclick="dismissInstall()">✕</button>
+</div>
+
+
+<!-- HEADER -->
+<header>
+  <div class="logo">GAME<br>BOOST</div>
+  <div>
+    <div class="device-badge"><span class="status-dot"></span>INFINIX SMART 20</div>
+  </div>
+</header>
+
+<!-- BOOST CORE -->
+<div class="boost-section">
+  <div class="boost-ring-wrap">
+    <canvas id="ringCanvas" width="200" height="200"></canvas>
+    <div class="boost-center">
+      <div class="boost-pct" id="boostPct">0%</div>
+      <div class="boost-label">BOOST</div>
+    </div>
+  </div>
+  <button class="boost-btn" id="boostBtn" onclick="triggerBoost()">
+    <span>⚡ BOOST</span>
+  </button>
+</div>
+
+<!-- STATS -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-header">
+      <span class="stat-icon">🧠</span>
+      <span class="stat-name">RAM Libre</span>
+    </div>
+    <div class="stat-value" id="ramVal">1.4<span class="unit">GB</span></div>
+    <div class="stat-bar-track"><div class="stat-bar-fill" id="ramBar" style="width:42%; background:linear-gradient(90deg,#7B2FFF,#00F5FF)"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <span class="stat-icon">⚙️</span>
+      <span class="stat-name">CPU</span>
+    </div>
+    <div class="stat-value" id="cpuVal">67<span class="unit">%</span></div>
+    <div class="stat-bar-track"><div class="stat-bar-fill" id="cpuBar" style="width:67%; background:linear-gradient(90deg,#00F5FF,#00FF88)"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <span class="stat-icon">🌡️</span>
+      <span class="stat-name">Temp.</span>
+    </div>
+    <div class="stat-value" id="tempVal">38<span class="unit">°C</span></div>
+    <div class="stat-bar-track"><div class="stat-bar-fill" id="tempBar" style="width:38%; background:linear-gradient(90deg,#00FF88,#FFB800)"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-header">
+      <span class="stat-icon">🔋</span>
+      <span class="stat-name">Batterie</span>
+    </div>
+    <div class="stat-value" id="batVal">78<span class="unit">%</span></div>
+    <div class="stat-bar-track"><div class="stat-bar-fill" id="batBar" style="width:78%; background:linear-gradient(90deg,#00FF88,#FFB800)"></div></div>
+  </div>
+</div>
+
+<!-- GAMES -->
+<div class="section-title">Jeux récents</div>
+<div class="games-list">
+  <div class="game-row" onclick="launchGame(this,'Free Fire','OPTIMISÉ')">
+    <div class="game-emoji">🔥</div>
+    <div class="game-info">
+      <div class="game-name">Free Fire</div>
+      <div class="game-meta">Résolution 720p · Helio G85</div>
+    </div>
+    <div class="game-fps-badge">60 FPS</div>
+  </div>
+  <div class="game-row" onclick="launchGame(this,'PUBG Mobile','OPTIMISÉ')">
+    <div class="game-emoji">🪖</div>
+    <div class="game-info">
+      <div class="game-name">PUBG Mobile</div>
+      <div class="game-meta">Équilibré · Lisse</div>
+    </div>
+    <div class="game-fps-badge">40 FPS</div>
+  </div>
+  <div class="game-row" onclick="launchGame(this,'Mobile Legends','OPTIMISÉ')">
+    <div class="game-emoji">⚔️</div>
+    <div class="game-info">
+      <div class="game-name">Mobile Legends</div>
+      <div class="game-meta">Ultra · Faible latence</div>
+    </div>
+    <div class="game-fps-badge">60 FPS</div>
+  </div>
+  <div class="game-row" onclick="launchGame(this,'Subway Surfers','OPTIMISÉ')">
+    <div class="game-emoji">🛹</div>
+    <div class="game-info">
+      <div class="game-name">Subway Surfers</div>
+      <div class="game-meta">Économiseur batterie</div>
+    </div>
+    <div class="game-fps-badge med">30 FPS</div>
+  </div>
+</div>
+
+<!-- TOGGLES -->
+<div class="section-title">Optimisations</div>
+<div class="toggles-grid">
+  <div class="toggle-card on" onclick="toggleOpt(this)">
+    <div class="toggle-top">
+      <span class="toggle-icon">🚀</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="toggle-name">Mode Turbo</div>
+    <div class="toggle-desc">Priorité CPU pour les jeux</div>
+  </div>
+  <div class="toggle-card on" onclick="toggleOpt(this)">
+    <div class="toggle-top">
+      <span class="toggle-icon">🔕</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="toggle-name">Blocage notif.</div>
+    <div class="toggle-desc">Zéro interruption en jeu</div>
+  </div>
+  <div class="toggle-card" onclick="toggleOpt(this)">
+    <div class="toggle-top">
+      <span class="toggle-icon">❄️</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="toggle-name">Anti-surchauffe</div>
+    <div class="toggle-desc">Limite temp. à 42°C</div>
+  </div>
+  <div class="toggle-card on" onclick="toggleOpt(this)">
+    <div class="toggle-top">
+      <span class="toggle-icon">🌐</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="toggle-name">Wi-Fi prioritaire</div>
+    <div class="toggle-desc">Réseau dédié au jeu</div>
+  </div>
+  <div class="toggle-card" onclick="toggleOpt(this)">
+    <div class="toggle-top">
+      <span class="toggle-icon">🖐️</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="toggle-name">Anti-toucher acc.</div>
+    <div class="toggle-desc">Ignore les touches involontaires</div>
+  </div>
+  <div class="toggle-card on" onclick="toggleOpt(this)">
+    <div class="toggle-top">
+      <span class="toggle-icon">💡</span>
+      <div class="toggle-switch"></div>
+    </div>
+    <div class="toggle-name">Éclairage fixe</div>
+    <div class="toggle-desc">Luminosité constante</div>
+  </div>
+</div>
+
+<!-- TEMP GRAPH -->
+<div class="section-title">Température CPU</div>
+<div class="temp-section">
+  <div class="temp-canvas-wrap">
+    <div class="temp-head">
+      <div>
+        <div class="temp-now" id="tempNow">38°C</div>
+        <div class="temp-label">Température actuelle</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--green)">● Normal</div>
+        <div class="temp-label">Helio G85</div>
+      </div>
+    </div>
+    <canvas id="tempChart" width="320" height="80"></canvas>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active">
+    <div class="nav-icon">⚡</div>
+    <div class="nav-label">Boost</div>
+  </div>
+  <div class="nav-item" onclick="switchNav(this)">
+    <div class="nav-icon">🎮</div>
+    <div class="nav-label">Jeux</div>
+  </div>
+  <div class="nav-item" onclick="switchNav(this)">
+    <div class="nav-icon">📊</div>
+    <div class="nav-label">Stats</div>
+  </div>
+  <div class="nav-item" onclick="switchNav(this)">
+    <div class="nav-icon">⚙️</div>
+    <div class="nav-label">Réglages</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="spacer"></div>
+
+<script>
+// ── Ring canvas ──
+const ringCanvas = document.getElementById('ringCanvas');
+const ctx = ringCanvas.getContext('2d');
+let currentBoost = 0;
+let targetBoost = 0;
+let boosting = false;
+
+function drawRing(pct) {
+  const cx = 100, cy = 100, r = 80;
+  ctx.clearRect(0, 0, 200, 200);
+
+  // Background ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  // Glow ring fill
+  const start = -Math.PI / 2;
+  const end = start + (Math.PI * 2 * pct / 100);
+  const grad = ctx.createLinearGradient(cx-r, cy, cx+r, cy);
+  grad.addColorStop(0, '#7B2FFF');
+  grad.addColorStop(1, '#00F5FF');
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, start, end);
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.shadowColor = '#00F5FF';
+  ctx.shadowBlur = 16;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Tick marks
+  for (let i = 0; i < 36; i++) {
+    const angle = (i / 36) * Math.PI * 2 - Math.PI / 2;
+    const inner = r + 14;
+    const outer = r + (i % 3 === 0 ? 22 : 18);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
+    ctx.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
+    ctx.strokeStyle = i / 36 < pct / 100 ? 'rgba(0,245,255,0.4)' : 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = i % 3 === 0 ? 2 : 1;
+    ctx.stroke();
+  }
+}
+
+function animateRing() {
+  if (Math.abs(currentBoost - targetBoost) > 0.5) {
+    currentBoost += (targetBoost - currentBoost) * 0.05;
+  } else {
+    currentBoost = targetBoost;
+  }
+  drawRing(currentBoost);
+  document.getElementById('boostPct').textContent = Math.round(currentBoost) + '%';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+
+// ── Stats live simulation ──
+const stats = {
+  ram:  { el: 'ramVal', bar: 'ramBar', val: 1.4, unit: 'GB', min:0.8,max:2.1, fmt: v=>(v).toFixed(1) },
+  cpu:  { el: 'cpuVal', bar: 'cpuBar', val: 67,  unit: '%',  min:20, max:95,  fmt: v=>Math.round(v) },
+  temp: { el: 'tempVal',bar:'tempBar', val: 38,  unit: '°C', min:30, max:48,  fmt: v=>Math.round(v) },
+  bat:  { el: 'batVal', bar: 'batBar', val: 78,  unit: '%',  min:10, max:100, fmt: v=>Math.round(v) },
+};
+
+function updateStats() {
+  const boost = boosting;
+  Object.values(stats).forEach(s => {
+    let drift = (Math.random() - 0.5) * 2;
+    if (boost && s === stats.cpu)  drift = Math.random() * -3;
+    if (boost && s === stats.ram)  drift = Math.random() * 0.15;
+    if (boost && s === stats.temp) drift = (Math.random() - 0.3) * 1.5;
+    s.val = Math.max(s.min, Math.min(s.max, s.val + drift));
+    document.getElementById(s.el).innerHTML = s.fmt(s.val) + `<span class="unit">${s.unit}</span>`;
+    const pct = (s.val - s.min) / (s.max - s.min) * 100;
+    document.getElementById(s.bar).style.width = pct + '%';
+  });
+  document.getElementById('tempNow').textContent = Math.round(stats.temp.val) + '°C';
+}
+setInterval(updateStats, 1500);
+
+// ── Boost button ──
+function triggerBoost() {
+  const btn = document.getElementById('boostBtn');
+  if (boosting) return;
+  boosting = true;
+  btn.classList.add('boosting');
+  btn.querySelector('span').textContent = '✦ BOOST EN COURS';
+  targetBoost = 100;
+
+  setTimeout(() => {
+    targetBoost = 87;
+    showToast('✓ BOOST APPLIQUÉ — RAM LIBÉRÉE');
+  }, 2200);
+
+  setTimeout(() => {
+    boosting = false;
+    btn.classList.remove('boosting');
+    btn.querySelector('span').textContent = '⚡ BOOST';
+  }, 4000);
+}
+
+// ── Toggle ──
+function toggleOpt(el) {
+  el.classList.toggle('on');
+  const label = el.querySelector('.toggle-name').textContent;
+  const on = el.classList.contains('on');
+  showToast((on ? '✓ ' : '○ ') + label.toUpperCase());
+}
+
+// ── Game launch ──
+function launchGame(el, name) {
+  showToast('🎮 OPTIMISATION → ' + name.toUpperCase());
+  targetBoost = Math.min(100, currentBoost + 15);
+}
+
+// ── Nav ──
+function switchNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ── Temp Chart ──
+const tempChart = document.getElementById('tempChart');
+const tc = tempChart.getContext('2d');
+const tempHistory = Array.from({length:20}, () => 35 + Math.random()*8);
+
+function drawTempChart() {
+  const w = tempChart.width, h = tempChart.height;
+  tc.clearRect(0,0,w,h);
+
+  const min = 28, max = 52;
+  const pts = tempHistory.map((v,i) => ({
+    x: (i / (tempHistory.length-1)) * w,
+    y: h - ((v-min)/(max-min)) * h
+  }));
+
+  // Fill
+  const fillGrad = tc.createLinearGradient(0,0,0,h);
+  fillGrad.addColorStop(0,'rgba(0,245,255,0.15)');
+  fillGrad.addColorStop(1,'rgba(0,245,255,0)');
+  tc.beginPath();
+  tc.moveTo(pts[0].x, h);
+  pts.forEach(p => tc.lineTo(p.x, p.y));
+  tc.lineTo(pts[pts.length-1].x, h);
+  tc.closePath();
+  tc.fillStyle = fillGrad;
+  tc.fill();
+
+  // Line
+  tc.beginPath();
+  pts.forEach((p,i) => i===0 ? tc.moveTo(p.x,p.y) : tc.lineTo(p.x,p.y));
+  tc.strokeStyle = '#00F5FF';
+  tc.lineWidth = 2;
+  tc.shadowColor = '#00F5FF';
+  tc.shadowBlur = 6;
+  tc.stroke();
+  tc.shadowBlur = 0;
+
+  // Dot at last point
+  const last = pts[pts.length-1];
+  tc.beginPath();
+  tc.arc(last.x, last.y, 4, 0, Math.PI*2);
+  tc.fillStyle = '#00F5FF';
+  tc.shadowColor = '#00F5FF';
+  tc.shadowBlur = 10;
+  tc.fill();
+  tc.shadowBlur = 0;
+}
+
+setInterval(() => {
+  tempHistory.push(stats.temp ? stats.temp.val : 35 + Math.random()*8);
+  if (tempHistory.length > 20) tempHistory.shift();
+  drawTempChart();
+}, 1800);
+
+// Initial render
+targetBoost = 87;
+drawTempChart();
+drawRing(0);
+</script>
+
+<script>
+// ── Service Worker Registration ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('[PWA] SW registered:', reg.scope))
+      .catch(err => console.warn('[PWA] SW registration failed:', err));
+  });
+}
+
+// ── Install Prompt (Add to Home Screen) ──
+let deferredPrompt = null;
+const installBanner = document.getElementById('installBanner');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (installBanner) {
+    installBanner.style.display = 'flex';
+    installBanner.style.animation = 'slideDown 0.4s ease';
+  }
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  if (installBanner) installBanner.style.display = 'none';
+  showToast('✓ APP INSTALLÉE');
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') showToast('✓ INSTALLATION EN COURS...');
+    deferredPrompt = null;
+    if (installBanner) installBanner.style.display = 'none';
+  });
+}
+
+function dismissInstall() {
+  if (installBanner) installBanner.style.display = 'none';
+}
+
+// ── URL action on launch ──
+const params = new URLSearchParams(window.location.search);
+if (params.get('action') === 'boost') {
+  window.addEventListener('load', () => setTimeout(triggerBoost, 800));
+}
+</script>
+
+</body>
+</html>
